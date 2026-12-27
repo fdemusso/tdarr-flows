@@ -20,18 +20,7 @@ Each flow has three custom JavaScript nodes:
 2. **VIDEO** builds the encoder arguments for the hardware of the node running the job.
 3. **VERIFY** checks the output *before* it replaces the original.
 
-```mermaid
-flowchart TD
-    A[Input file] --> P{PLAN}
-    P -->|already compliant| S[Nothing to do]
-    P -->|audio / subs / container only| X[FFmpeg, video copied]
-    P -->|video needs encoding| V[Pick encoder, VIDEO]
-    P -->|cannot be handled| F[Fail]
-    V --> X
-    X --> C{VERIFY}
-    C -->|ok| R[Replace original]
-    C -->|not ok| K[Fail, original untouched]
-```
+![How a file goes through a flow](flow.svg)
 
 The UHD flow has one more branch: files that are 1080p or smaller are handed to the 1080p flow.
 
@@ -127,4 +116,4 @@ The preferred language (Italian) is not a `CFG` option: it is hard-coded in the 
 
 Tdarr is one piece of it: requests go through [Seerr](https://github.com/seerr-team/seerr), Sonarr and Radarr send downloads to qBittorrent, and Jellyfin plays the result.
 
-Two boxes are my own code: **arr-curator**, a script that adds a rotating batch of recommendations, and **cinema**, a private side project for movie nights on Discord. cinema is an extra: it is not needed by the stack or by the flows, and it is not part of this repo.
+The two dashed boxes are extras, private side projects of mine: **arr-curator** adds a rotating batch of recommendations, and **cinema** runs movie nights on Discord. Neither is needed by the stack or by the flows, and neither is part of this repo.
