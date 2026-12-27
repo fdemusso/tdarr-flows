@@ -10,7 +10,7 @@ Two [Tdarr](https://home.tdarr.io/) flows that normalise a media library for dir
 > [!WARNING]
 > Both flows **replace the original file**. Try them on copies in a test library first.
 
-Log messages, node names and code comments inside the flows are in Italian.
+Preferring another language than Italian takes a few edits: see [Preferred language](#preferred-language).
 
 ## How they work
 
@@ -100,7 +100,7 @@ A remote node must see the same files as the server. If its paths differ, set up
 ## Import
 
 1. In Tdarr, open **Flows**, add a flow with **Import JSON** and paste the file contents. Import the 1080p flow first.
-2. In the UHD flow, open the **Go To Flow** node (`Vai al flow 1080p`) and check that it points to your imported 1080p flow.
+2. In the UHD flow, open the **Go To Flow** node (`Go to the 1080p flow`) and check that it points to your imported 1080p flow.
 3. In each library, enable **Flows** and select the right one.
 4. Optional: add the library variable `origLang` (for example `jpn` for anime) to set the original audio language.
 
@@ -108,7 +108,38 @@ A remote node must see the same files as the server. If its paths differ, set up
 
 Settings are in the `CFG` object at the top of the JavaScript nodes. It is **repeated in PLAN, VIDEO and VERIFY**, so change all three.
 
-The preferred language (Italian) is not a `CFG` option: it is hard-coded in the audio and subtitle selection inside PLAN.
+### Preferred language
+
+The preferred language is not a `CFG` option: Italian is written into the **PLAN** node. To change it, edit PLAN in **both flows**. The example switches to French (`fre`).
+
+**1. Detect untagged tracks.** When a track has no language tag, PLAN reads its title with a regex in `normLang`. Add one line for your language, just before `return 'und';`:
+
+```js
+if (/\b(french|fran[cç]ais|vff?)\b/.test(title)) return 'fre';
+return 'und';
+```
+
+`\b` marks a word boundary, so `vf` does not match inside a longer word. The title is already lower case.
+
+**2. Change the selection.** Replace `'ita'` with `'fre'` in these places only:
+
+| Code | What it does |
+|---|---|
+| `byLang('ita')` | picks the first audio track |
+| `ORIG !== 'ita'` | avoids picking the same language twice |
+| `normLang(s) !== 'ita'` | finds a second language when nothing else matches |
+| `normLang(b) === 'ita'` and `normLang(a) === 'ita'` | puts that language first when the language filter is off |
+| `new Set(['ita', 'eng', 'und', ...` | subtitle languages to keep |
+
+Do not replace every `'ita'` in the file: `LANG_MAP` uses it to recognise Italian tags.
+
+**3. Optional changes.**
+
+- Second language: change `byLang('eng')`, and `'eng'` in the subtitle list.
+- A language missing from `LANG_MAP`: add its tags there, for example `nl: 'dut', nld: 'dut', dut: 'dut'`.
+- Commentary tracks are detected by title in `isCommentary`. Add the word your releases use, for example `|kommentar` inside the regex.
+
+VERIFY does not check languages, so nothing needs to change there.
 
 ## The whole stack
 
